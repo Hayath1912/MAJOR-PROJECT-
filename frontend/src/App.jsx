@@ -181,21 +181,56 @@ export default function App() {
     };
   }, [syncFromSnapshot, reloadNonce]);
 
+  const latestTwinRef = useRef(twinState);
+  latestTwinRef.current = twinState;
+  const latestDraftControlsRef = useRef(draftControls);
+  latestDraftControlsRef.current = draftControls;
+
   // Continuous real-time simulation loop
   useEffect(() => {
     const interval = setInterval(async () => {
       if (stepBusyRef.current) return;
-      if (!isPlaying && twinState.mode !== 'live') return;
+      const curState = latestTwinRef.current;
+      if (!isPlaying && curState.mode !== 'live') return;
       stepBusyRef.current = true;
       try {
         const nextSnap =
-          twinState.mode === 'live'
+          curState.mode === 'live'
             ? await apiRequest('/api/state')
             : await apiRequest('/api/sim/step', {
                 method: 'POST',
-                body: JSON.stringify({ dt_seconds: 0.65 }),
+                body: JSON.stringify({
+                  dt_seconds: 0.65,
+                  sync_mode: curState.mode,
+                  sync_controls: latestDraftControlsRef.current,
+                  sync_sensors: curState.sensors,
+                }),
               });
-        setTwinState(nextSnap);
+        setTwinState((prev) => {
+          // If a stateless serverless worker cold-started, keep appending to prior local history
+          if (
+            curState.mode !== 'live' &&
+            prev.history.length > 1 &&
+            nextSnap.history.length <= 2
+          ) {
+            const latestPt = nextSnap.history[nextSnap.history.length - 1];
+            const mergedHistory = latestPt
+              ? [...prev.history.slice(-119), latestPt]
+              : prev.history;
+            const latestPred = nextSnap.prediction_history[0];
+            const mergedPreds =
+              latestPred &&
+              prev.prediction_history[0]?.predicted_activity !== latestPred.predicted_activity
+                ? [latestPred, ...prev.prediction_history.slice(0, 19)]
+                : prev.prediction_history;
+            return {
+              ...nextSnap,
+              history: mergedHistory,
+              prediction_history: mergedPreds,
+            };
+          }
+          return nextSnap;
+        });
         // Only overwrite draft controls if user isn't mid-drag
         if (!sliderTimerRef.current) {
           setDraftControls(nextSnap.controls);

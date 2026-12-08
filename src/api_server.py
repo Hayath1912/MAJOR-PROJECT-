@@ -54,6 +54,9 @@ class ControlsPayload(BaseModel):
 
 class StepPayload(BaseModel):
     dt_seconds: float = Field(default=0.5, ge=0.05, le=5.0)
+    sync_mode: Optional[str] = None
+    sync_controls: Optional[dict] = None
+    sync_sensors: Optional[dict] = None
 
 
 class ModePayload(BaseModel):
@@ -96,7 +99,12 @@ def set_sim_controls(payload: ControlsPayload):
 
 @app.post("/api/sim/step")
 def step_simulation(payload: StepPayload):
-    return twin_state.step(dt_seconds=payload.dt_seconds)
+    return twin_state.step(
+        dt_seconds=payload.dt_seconds,
+        sync_mode=payload.sync_mode,
+        sync_controls=payload.sync_controls,
+        sync_sensors=payload.sync_sensors,
+    )
 
 
 @app.post("/api/sim/reset")
