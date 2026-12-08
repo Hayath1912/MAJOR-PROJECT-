@@ -5,6 +5,7 @@ frontend/node_modules/
 frontend/dist/
 public/
 .vercel/
+.vercel
 .venv/
 venv/
 .env*

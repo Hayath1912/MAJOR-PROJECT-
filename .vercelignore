@@ -9,6 +9,4 @@ frontend/dist/
 __pycache__/
 *.pyc
 .git/
-DEPLOYMENT_VERCEL.md
-render.yaml
 .env*
