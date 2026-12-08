@@ -247,7 +247,9 @@ export default function App() {
 
   const sendControlsUpdate = useCallback(
     async (patch) => {
-      setDraftControls((prev) => ({ ...prev, ...patch }));
+      const merged = { ...latestDraftControlsRef.current, ...patch };
+      latestDraftControlsRef.current = merged;
+      setDraftControls(merged);
       try {
         const snap = await apiRequest('/api/sim/controls', {
           method: 'POST',

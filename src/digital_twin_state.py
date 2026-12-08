@@ -152,29 +152,24 @@ class EcoHoodsDigitalTwinState:
     ) -> Dict[str, Any]:
         """Advance simulation (manual/auto) or poll live ESP32 serial packet (live mode)."""
         with self._lock:
-            # Stateless-resilient handoff for serverless cold starts: restore client state
-            # only if this worker instance is still at clean initial baseline (elapsed == 0).
-            if (
-                self.sim.elapsed_seconds == 0.0
-                and sync_mode in ("manual", "auto")
-                and sync_controls is not None
-                and (
-                    float(sync_controls.get("elapsed_seconds", 0.0)) > 0.0
-                    or bool(sync_controls.get("stove_on", False))
-                )
-            ):
+            # Stateless-resilient handoff for multi-worker/serverless deployments:
+            # synchronize controls always when provided, and synchronize sensors if this
+            # worker's simulation clock diverges from the client's active session.
+            if sync_mode in ("manual", "auto") and sync_controls is not None:
+                client_elapsed = max(0.0, float(sync_controls.get("elapsed_seconds", 0.0)))
                 self.mode = sync_mode
-                self.sim.elapsed_seconds = max(0.0, float(sync_controls.get("elapsed_seconds", 0.0)))
                 self.sim.set_controls(
                     stove_on=bool(sync_controls.get("stove_on", False)),
                     cooking_intensity=float(sync_controls.get("cooking_intensity", 0.0)),
                     smoke_intensity=float(sync_controls.get("smoke_intensity", 0.0)),
                     time_speed=float(sync_controls.get("time_speed", 1.0)),
                 )
-                if sync_sensors:
-                    for key in self.sim.state:
-                        if key in sync_sensors and sync_sensors[key] is not None:
-                            self.sim.state[key] = float(sync_sensors[key])
+                if abs(client_elapsed - self.sim.elapsed_seconds) > 0.8:
+                    self.sim.elapsed_seconds = client_elapsed
+                    if sync_sensors:
+                        for key in self.sim.state:
+                            if key in sync_sensors and sync_sensors[key] is not None:
+                                self.sim.state[key] = float(sync_sensors[key])
 
             if self.mode == "live":
                 return self._step_live_locked()
