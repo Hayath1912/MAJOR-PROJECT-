@@ -1,9 +1,8 @@
-"""Vercel build script: trains Random Forest baseline, builds Vite UI, and stages CDN assets."""
+"""Vercel build script: builds Vite UI and stages static CDN assets under public/."""
 
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -15,23 +14,26 @@ def run(cmd: list[str], cwd: Path = ROOT) -> None:
 
 
 def main() -> None:
-    # 1. Generate models/random_forest_ecohoods.joblib & results/evaluation_report.json
-    run([sys.executable, "-m", "src.train_model"])
-    run([sys.executable, "-m", "src.evaluate_model"])
+    model_path = ROOT / "models" / "random_forest_ecohoods.joblib"
+    report_path = ROOT / "results" / "evaluation_report.json"
+    if not model_path.exists() or not report_path.exists():
+        raise FileNotFoundError(
+            "Pre-trained Random Forest artifact or evaluation_report.json missing from deployment."
+        )
 
-    # 2. Build Vite React + Three.js production bundle into frontend/dist
+    # Build Vite React + Three.js production bundle into frontend/dist
     npm_exe = "npm.cmd" if os.name == "nt" else "npm"
     frontend_dir = ROOT / "frontend"
     run([npm_exe, "install"], cwd=frontend_dir)
     run([npm_exe, "run", "build"], cwd=frontend_dir)
 
-    # 3. Copy built static assets to public/ so Vercel CDN serves /, /assets/*, /images/*
+    # Copy built static assets to public/ so Vercel CDN serves /, /assets/*, /images/*
     public_dir = ROOT / "public"
     if public_dir.exists():
         shutil.rmtree(public_dir)
     shutil.copytree(frontend_dir / "dist", public_dir)
 
-    # 4. On Vercel builds, prune node_modules and dist so serverless Python bundle stays lean
+    # On Vercel builds, prune node_modules and dist so serverless Python bundle stays lean
     if os.environ.get("VERCEL"):
         for cleanup_dir in (frontend_dir / "node_modules", frontend_dir / "dist"):
             if cleanup_dir.exists():

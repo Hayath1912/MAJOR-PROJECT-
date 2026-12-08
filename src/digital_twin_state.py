@@ -19,7 +19,6 @@ from src import (
 from src.prediction import EcoHoodsPredictor
 from src.serial_communication import ESP32SerialClient, list_available_serial_ports
 from src.simulation_engine import EnvironmentalSimulationEngine, SIMULATION_DISCLAIMER
-from src.train_model import train_random_forest
 from src.ventilation_control import calculate_fan_demand
 
 logger = logging.getLogger(__name__)
@@ -36,6 +35,8 @@ class EcoHoodsDigitalTwinState:
         self.auto_phase: str = "Manual Control"
 
         if not DEFAULT_MODEL_PATH.exists():
+            from src.train_model import train_random_forest
+
             train_random_forest()
         self.predictor = EcoHoodsPredictor(DEFAULT_MODEL_PATH)
 
