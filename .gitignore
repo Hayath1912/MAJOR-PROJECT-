@@ -7,3 +7,7 @@ public/
 .vercel/
 .venv/
 venv/
+.env*
+
+.vercel
+.env*

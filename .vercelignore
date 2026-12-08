@@ -11,3 +11,4 @@ __pycache__/
 .git/
 DEPLOYMENT_VERCEL.md
 render.yaml
+.env*
