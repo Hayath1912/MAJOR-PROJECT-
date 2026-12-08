@@ -95,8 +95,20 @@ const INITIAL_FALLBACK_STATE = {
   prediction_history: [],
 };
 
+function getApiBaseUrl() {
+  try {
+    const stored = window.localStorage.getItem('ecohoods_api_base');
+    if (stored && stored.trim()) return stored.trim().replace(/\/+$/, '');
+  } catch {
+    // ignore storage restriction
+  }
+  const envUrl = import.meta.env.VITE_API_BASE_URL || '';
+  return String(envUrl).trim().replace(/\/+$/, '');
+}
+
 async function apiRequest(path, options = {}) {
-  const res = await fetch(path, {
+  const base = getApiBaseUrl();
+  const res = await fetch(`${base}${path}`, {
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });
@@ -116,6 +128,8 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [backendOnline, setBackendOnline] = useState(true);
   const [statusError, setStatusError] = useState(null);
+  const [apiBaseInput, setApiBaseInput] = useState(() => getApiBaseUrl());
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   // Optimistic slider drafts for instant feedback
   const [draftControls, setDraftControls] = useState(INITIAL_FALLBACK_STATE.controls);
@@ -165,7 +179,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [syncFromSnapshot]);
+  }, [syncFromSnapshot, reloadNonce]);
 
   // Continuous real-time simulation loop
   useEffect(() => {
@@ -390,9 +404,40 @@ export default function App() {
       {/* Backend Offline Alert (only shown if API unreachable) */}
       {statusError && (
         <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-900">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{statusError}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-900">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{statusError}</span>
+            </div>
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                try {
+                  window.localStorage.setItem(
+                    'ecohoods_api_base',
+                    apiBaseInput.trim().replace(/\/+$/, '')
+                  );
+                } catch {
+                  // ignore storage errors
+                }
+                setReloadNonce((n) => n + 1);
+              }}
+            >
+              <input
+                type="url"
+                value={apiBaseInput}
+                onChange={(e) => setApiBaseInput(e.target.value)}
+                placeholder="https://your-ecohoods-api.onrender.com"
+                className="w-64 rounded-lg border border-red-300 bg-white px-2.5 py-1.5 font-mono text-[11px] text-[#19231F]"
+              />
+              <button
+                type="submit"
+                className="rounded-lg bg-[#0E3B2E] px-3 py-1.5 font-semibold text-white hover:bg-[#164E3E]"
+              >
+                Connect API
+              </button>
+            </form>
           </div>
         </div>
       )}

@@ -1,12 +1,13 @@
 """FastAPI backend serving the EcoHoods Digital Twin API and built React + Three.js frontend."""
 
 import logging
+import os
 from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import uvicorn
@@ -23,13 +24,21 @@ app = FastAPI(
     version="1.0.0",
 )
 
+_raw_origins = os.environ.get("ALLOWED_ORIGINS", "*").strip()
+_allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()] or ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_allowed_origins,
+    allow_credentials=("*" not in _allowed_origins),
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(status_code=204)
 
 twin_state = EcoHoodsDigitalTwinState()
 
@@ -157,12 +166,14 @@ if FRONTEND_DIST.exists():
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    port = int(os.environ.get("PORT", "8000"))
+    host = os.environ.get("HOST", "0.0.0.0" if "PORT" in os.environ else "127.0.0.1")
     print("=" * 68)
     print("  ECOHOODS — 3D DIGITAL TWIN & AI VENTILATION SIMULATOR")
-    print("  Open: http://127.0.0.1:8000")
-    print("  API Docs: http://127.0.0.1:8000/docs")
+    print(f"  Open: http://{host}:{port}")
+    print(f"  API Docs: http://{host}:{port}/docs")
     print("=" * 68)
-    uvicorn.run("src.api_server:app", host="127.0.0.1", port=8000, reload=False)
+    uvicorn.run("src.api_server:app", host=host, port=port, reload=False)
 
 
 if __name__ == "__main__":
