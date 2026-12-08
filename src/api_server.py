@@ -151,10 +151,13 @@ def serial_disconnect():
     return twin_state.disconnect_serial()
 
 
-# Serve built React + Three.js production bundle locally (on Vercel, CDN serves public/)
-if not os.environ.get("VERCEL") and FRONTEND_DIST.exists():
-    assets_dir = FRONTEND_DIST / "assets"
-    images_dir = FRONTEND_DIST / "images"
+PUBLIC_DIR = PROJECT_ROOT / "public"
+STATIC_ROOT = FRONTEND_DIST if FRONTEND_DIST.exists() else PUBLIC_DIR
+
+# Serve built React + Three.js production bundle locally or on Vercel
+if STATIC_ROOT.exists():
+    assets_dir = STATIC_ROOT / "assets"
+    images_dir = STATIC_ROOT / "images"
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
     if images_dir.exists():
@@ -162,14 +165,14 @@ if not os.environ.get("VERCEL") and FRONTEND_DIST.exists():
 
     @app.get("/")
     def serve_root():
-        return FileResponse(str(FRONTEND_DIST / "index.html"))
+        return FileResponse(str(STATIC_ROOT / "index.html"))
 
     @app.get("/{full_path:path}")
     def serve_spa(full_path: str):
-        candidate = (FRONTEND_DIST / full_path).resolve()
-        if str(candidate).startswith(str(FRONTEND_DIST.resolve())) and candidate.is_file():
+        candidate = (STATIC_ROOT / full_path).resolve()
+        if str(candidate).startswith(str(STATIC_ROOT.resolve())) and candidate.is_file():
             return FileResponse(str(candidate))
-        return FileResponse(str(FRONTEND_DIST / "index.html"))
+        return FileResponse(str(STATIC_ROOT / "index.html"))
 
 
 def main() -> None:

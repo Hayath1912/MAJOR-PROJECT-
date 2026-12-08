@@ -33,11 +33,12 @@ def main() -> None:
         shutil.rmtree(public_dir)
     shutil.copytree(frontend_dir / "dist", public_dir)
 
-    # On Vercel builds, prune node_modules and dist so serverless Python bundle stays lean
+    # On Vercel builds, prune only node_modules so serverless Python bundle stays lean
+    # while keeping frontend/dist available for FastAPI static serving
     if os.environ.get("VERCEL"):
-        for cleanup_dir in (frontend_dir / "node_modules", frontend_dir / "dist"):
-            if cleanup_dir.exists():
-                shutil.rmtree(cleanup_dir)
+        node_modules = frontend_dir / "node_modules"
+        if node_modules.exists():
+            shutil.rmtree(node_modules)
 
     print("[build_vercel] Build and static CDN staging completed.")
 
