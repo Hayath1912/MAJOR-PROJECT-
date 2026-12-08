@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: #FAF9F5;
+  color: #19231F;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Precision engineering range sliders */
+input[type='range'].eco-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: #D8E2D7;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range'].eco-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #0E3B2E;
+  border: 2px solid #FAF9F5;
+  box-shadow: 0 1px 4px rgba(14, 59, 46, 0.35);
+  transition: transform 140ms ease-out, background-color 140ms ease-out;
+}
+
+input[type='range'].eco-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  background: #164E3E;
+}
+
+.eco-btn-press {
+  transition: transform 120ms ease-out, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.eco-btn-press:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  .eco-btn-press:not(:disabled):active {
+    transform: none !important;
+  }
+}

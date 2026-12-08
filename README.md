@@ -72,7 +72,11 @@ pytest -v
 python -m src.train_model
 python -m src.evaluate_model
 
-# 4. Launch the Streamlit dashboard (Simulation Mode & Live USB Serial Mode)
+# 4. Launch the Interactive 3D Digital Twin & FastAPI Backend (http://127.0.0.1:8000)
+cd frontend && npm install && npm run build && cd ..
+python -m src.api_server
+
+# 5. Or launch the original Streamlit dashboard (Simulation Mode & Live USB Serial Mode)
 streamlit run dashboard/app.py
 ```
 
