@@ -31,7 +31,11 @@ function createBenchLabel(text, bg = 'rgba(14, 59, 46, 0.88)', border = '#84A98C
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = bg;
   ctx.beginPath();
-  ctx.roundRect(6, 8, 268, 44, 12);
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(6, 8, 268, 44, 12);
+  } else {
+    ctx.rect(6, 8, 268, 44);
+  }
   ctx.fill();
   ctx.strokeStyle = border;
   ctx.lineWidth = 2.5;

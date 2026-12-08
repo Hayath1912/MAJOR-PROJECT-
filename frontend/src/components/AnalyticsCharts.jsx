@@ -241,7 +241,14 @@ export function ModelEvaluationPanel({ modelInfo }) {
   const metrics = evaluation.metrics || {};
   const classes = evaluation.classes || CLASS_ORDER;
   const cm = evaluation.confusion_matrix || [];
-  const importances = evaluation.feature_importances || [];
+  const rawImportances = evaluation.feature_importances;
+  const importances = Array.isArray(rawImportances)
+    ? rawImportances
+    : rawImportances && typeof rawImportances === 'object'
+    ? Object.entries(rawImportances)
+        .map(([feature, importance]) => ({ feature, importance }))
+        .sort((a, b) => Number(b.importance) - Number(a.importance))
+    : [];
 
   return (
     <div className="space-y-6">
@@ -355,8 +362,9 @@ export function ModelEvaluationPanel({ modelInfo }) {
           <div className="mt-4 rounded-xl border border-[#E2E6DE] bg-white p-3 text-xs text-[#3F4A45]">
             <p className="font-semibold text-[#19231F]">Trained Model Metadata</p>
             <p className="mt-1 font-mono text-[11px]">
-              n_estimators: {hyperparameters?.n_estimators ?? 200} • max_depth:{' '}
-              {hyperparameters?.max_depth ?? 10} • random_state: {hyperparameters?.random_state ?? 42}
+              n_estimators: {hyperparameters?.n_estimators ?? '--'} • max_depth:{' '}
+              {hyperparameters?.max_depth === null ? 'None' : hyperparameters?.max_depth ?? '--'} •
+              random_state: {hyperparameters?.random_state ?? '--'}
             </p>
             <p className="mt-1 font-mono text-[11px]">
               Features ({featureCols?.length ?? 5}): {(featureCols || []).join(', ')}

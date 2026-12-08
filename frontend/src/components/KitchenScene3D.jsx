@@ -79,7 +79,11 @@ function createTextLabelSprite(text, accentColor = '#84A98C') {
 
   ctx.fillStyle = 'rgba(14, 59, 46, 0.88)';
   ctx.beginPath();
-  ctx.roundRect(8, 10, 240, 44, 14);
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(8, 10, 240, 44, 14);
+  } else {
+    ctx.rect(8, 10, 240, 44);
+  }
   ctx.fill();
 
   ctx.strokeStyle = accentColor;

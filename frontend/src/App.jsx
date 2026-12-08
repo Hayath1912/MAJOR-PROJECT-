@@ -1255,7 +1255,7 @@ export default function App() {
                 {
                   step: '03 • AI Classification',
                   title: 'Random Forest Model',
-                  desc: 'Scikit-learn ensemble (200 trees, max_depth 10) classifies ambient conditions into Idle, Low, Medium, High, or Very High.',
+                  desc: 'Scikit-learn ensemble (100 decision trees) classifies ambient conditions into Idle, Low, Medium, High, or Very High.',
                 },
                 {
                   step: '04 • Safe Control',
