@@ -151,8 +151,8 @@ def serial_disconnect():
     return twin_state.disconnect_serial()
 
 
-# Serve built React + Three.js production bundle if present
-if FRONTEND_DIST.exists():
+# Serve built React + Three.js production bundle locally (on Vercel, CDN serves public/)
+if not os.environ.get("VERCEL") and FRONTEND_DIST.exists():
     assets_dir = FRONTEND_DIST / "assets"
     images_dir = FRONTEND_DIST / "images"
     if assets_dir.exists():

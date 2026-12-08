@@ -1,0 +1,13 @@
+# Exclude local dev/Streamlit/test files when deploying to Vercel so Python bundle stays under 500 MB
+requirements.txt
+dashboard/
+tests/
+notebooks/
+frontend/node_modules/
+frontend/dist/
+.pytest_cache/
+__pycache__/
+*.pyc
+.git/
+DEPLOYMENT_VERCEL.md
+render.yaml

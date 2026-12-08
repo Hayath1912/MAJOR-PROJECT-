@@ -1,48 +1,34 @@
-# Hosting EcoHoods on Vercel + Python ML Backend
+# Hosting EcoHoods on Vercel
 
-Because EcoHoods runs an actual **Scikit-learn `RandomForestClassifier`**, stateful simulation physics, and optional **ESP32 USB Serial** telemetry in Python (`src/api_server.py`), the recommended architecture is:
+Your Vercel project **`ecohoods-digital-twin`** (`prj_pcW9gS4h6FoKZSi5ReTzcvR0ZxKW`) is already created on Vercel (`hayath1912`) and configured to run **both** the React + Three.js 3D Digital Twin (`public/`) and the real Python FastAPI + Scikit-learn `RandomForestClassifier` API (`src.api_server:app`) in one unified Vercel deployment:
 
-1. **Frontend (React + Three.js 3D Digital Twin)** → Hosted on **Vercel** (`EcoHoods-ML/frontend`)
-2. **Python Random Forest ML API** → Hosted on **Render** (`EcoHoods-ML/render.yaml`) *or* tunneled from your local machine for live ESP32 USB Serial demos.
+- [pyproject.toml](pyproject.toml) installs only the lean runtime packages (`fastapi`, `uvicorn`, `pandas`, `numpy`, `scikit-learn`, `joblib`, `pyserial`) and sets `entrypoint = "src.api_server:app"` + build script `python build_vercel.py`.
+- [build_vercel.py](build_vercel.py) trains the Random Forest model, compiles `frontend/` (`npm run build`), copies static assets to `public/` for Vercel CDN, and prunes `node_modules`.
+- [.vercelignore](.vercelignore) excludes `requirements.txt` (Streamlit/Matplotlib), `tests/`, and `dashboard/` from the Vercel upload so the Python function bundle stays under Vercel's 500 MB limit.
 
 ---
 
-## Step 1: Push Repository to GitHub
+## Option A: Deploy Directly from This Folder (Fastest)
 
-From inside `EcoHoods-ML`:
+Because `npx vercel` CLI on Windows stores its own local session separately from the Antigravity Vercel plugin, run these 3 commands inside `EcoHoods-ML`:
 
-```bash
-git remote add origin https://github.com/<your-username>/<your-repo>.git
-git push -u origin master
+```powershell
+cd "EcoHoods-ML"
+npx vercel login
+npx vercel link --project ecohoods-digital-twin --yes
+npx vercel --prod
 ```
 
-*(Note: `frontend/node_modules/` and `frontend/dist/` are already ignored in `.gitignore`.)*
-
 ---
 
-## Step 2: Deploy the Python ML Backend (Render Free Tier)
+## Option B: Deploy via GitHub Integration
 
-1. Go to [render.com](https://render.com) → **New +** → **Blueprint** (or **Web Service**) and select your GitHub repository.
-2. Render automatically reads `render.yaml` (or use Root Directory: `.`, Build Command: `pip install -r requirements.txt`, Start Command: `python -m src.api_server`).
-3. Wait for the service to go live and copy its URL (for example: `https://ecohoods-ml-api.onrender.com`).
-4. Verify `https://ecohoods-ml-api.onrender.com/api/health` returns `"status": "healthy"`.
+1. Push `EcoHoods-ML` to a GitHub repository:
+   ```powershell
+   cd "EcoHoods-ML"
+   git remote add origin https://github.com/<your-username>/<your-repo>.git
+   git push -u origin master
+   ```
+2. In the Vercel Dashboard → **`ecohoods-digital-twin`** → **Settings → Git**, connect that repository and deploy.
 
-*(For live classroom hardware demos with physical ESP32 plugged into your laptop over USB COM port: run `python -m src.api_server` locally and expose it over HTTPS via `cloudflared tunnel --url http://127.0.0.1:8000`.)*
-
----
-
-## Step 3: Deploy the Frontend on Vercel
-
-1. Go to [vercel.com](https://vercel.com) → **Add New… → Project** → Import your GitHub repository.
-2. Under **Project Settings**:
-   - **Root Directory**: `frontend` *(or `EcoHoods-ML/frontend` if pushing the outer workspace folder)*
-   - **Framework Preset**: `Vite`
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-3. Under **Environment Variables**, add:
-   - **Name**: `VITE_API_BASE_URL`
-   - **Value**: `https://ecohoods-ml-api.onrender.com` *(your Render or Cloudflare Tunnel URL, with NO trailing slash)*
-4. Click **Deploy**.
-
-### Dynamic Backend URL Fallback
-Even if you deploy the Vercel frontend first without `VITE_API_BASE_URL`, the banner at the top of the page includes a **Backend API URL** field where you can paste your Render or tunnel URL at runtime and click **Connect API**.
+*(Note: USB Serial `Live Hardware` mode requires a local laptop connection and is not available in cloud deployments; `Manual Simulation` and `Automatic Cycle` work directly on Vercel.)*
